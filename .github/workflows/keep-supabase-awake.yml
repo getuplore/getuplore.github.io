@@ -1,0 +1,25 @@
+# Supabase pauses free projects after about a week with little activity, and then nobody can sign in.
+# Once a day this sends one small read to the database so the project never looks idle.
+# It uses only the public (publishable) key that the website already uses; it reads and changes nothing.
+name: Keep Supabase awake
+on:
+  schedule:
+    - cron: '17 5 * * *'   # every day at 05:17 UTC
+  workflow_dispatch:        # can also be run by hand from the Actions tab
+permissions: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping the database
+        env:
+          SB: https://kafkrkcuogvurfhigksk.supabase.co
+          KEY: sb_publishable_OYg8qCsdnHd0Dx_3JXcpBw_ZqBApST6
+        run: |
+          # A signed-out read: the database answers (with "not allowed"), which counts as activity.
+          code=$(curl -s -o /tmp/r.txt -w '%{http_code}' "$SB/rest/v1/learners?select=id&limit=1" \
+            -H "apikey: $KEY" -H "Accept-Profile: Math_schema")
+          echo "Database answered with HTTP $code"; head -c 300 /tmp/r.txt; echo
+          # 000 = no answer at all (paused or down); 5xx = server trouble. Fail so GitHub emails the owner.
+          if [ "$code" = "000" ] || [ "$code" -ge 500 ]; then echo "Supabase did not answer. It may be paused: restore it at supabase.com/dashboard."; exit 1; fi
