@@ -9,116 +9,418 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* Uplore admin: one section per subject, so new subjects slot in without crowding the family pages. */
-:root{--bg:#fdf8ef;--ink:#22303c;--muted:#5d6b78;--line:#22303c1a;--teal:#2f9e8f;--maths:#ff6b4a;--english:#4c6ef5;--computers:#2f9e44;--french:#d6336c}
+/* Uplore admin: an overview of every subject, every level and lesson, and the database's health.
+   Numbers come from data.js, the only file that talks to the database. */
+:root{--bg:#fdf8ef;--ink:#22303c;--muted:#5d6b78;--line:#22303c1a;--soft:#22303c14;--teal:#2f9e8f;--tealink:#1f7a6e;--warn:#c2410c;--maths:#ff6b4a;--english:#4c6ef5;--computers:#2f9e44;--french:#d6336c}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Inter,system-ui,sans-serif}
-a{color:inherit}
-h1,h2{font-family:"Baloo 2",system-ui,sans-serif;line-height:1.05;margin:0}
-.wrap{max-width:1040px;margin:0 auto;padding:clamp(16px,4vw,40px)}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-header h1{font-size:clamp(30px,5vw,40px)}header h1 span{color:var(--teal)}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;font-weight:700;font-size:15px;border:2px solid var(--line);background:#fff;text-decoration:none}
-.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 16px}
-.tabs button{font:inherit;font-weight:700;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--line);background:#fff;cursor:pointer;color:var(--ink)}
-.tabs button[aria-selected=true]{border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 25%,transparent)}
-.tabs button[disabled]{color:var(--muted);cursor:default}
-.panel{background:#fff;border-radius:22px;border:2px solid var(--line);box-shadow:0 6px 0 #22303c14;padding:clamp(16px,3vw,28px);position:relative;overflow:hidden}
-.panel::before{content:"";position:absolute;inset:0 0 auto;height:8px;background:var(--c)}
-.panel h2{font-size:30px;margin-bottom:14px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.kpis div{background:#f8f9fa;border-radius:14px;padding:12px 14px}.kpis b{display:block;font:800 32px/1.1 "Baloo 2",system-ui}.kpis span{font-size:14px;color:var(--muted)}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px;margin-top:22px}
-h3{font-size:15px;color:var(--muted);margin:0 0 8px}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.5 Inter,system-ui,sans-serif}
+a{color:var(--tealink)}
+h1,h2,h3{margin:0}
+h1,h2{font-family:"Baloo 2",system-ui,sans-serif;line-height:1.05}
+h1{font-size:clamp(30px,5vw,38px);font-weight:800}
+h2{font-size:22px;font-weight:800}
+h3{font-size:14px;color:var(--muted);margin:0 0 6px}
+button{font:inherit;color:inherit}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.app{display:flex;min-height:100vh}
+.side{flex:none;width:236px;padding:24px 14px;display:flex;flex-direction:column;gap:6px;border-right:2px solid var(--soft)}
+.brand{font:800 26px/1 "Baloo 2",system-ui;padding:0 12px 16px;white-space:nowrap;text-decoration:none;color:var(--ink)}.brand span{color:var(--teal)}
+.nav a{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:12px;color:var(--ink);text-decoration:none;font-weight:600;border:2px solid transparent;white-space:nowrap}
+.nav a[aria-current=page]{background:#fff;border-color:var(--line);font-weight:700}
+.nav svg{flex:none}
+.count{margin-left:auto;background:#e8590c;color:#fff;border-radius:99px;padding:0 8px;font-size:13px;font-weight:700}
+.side .foot{margin-top:auto;padding:12px;font-size:13px;color:var(--muted)}
+.side .foot a{display:inline-flex;min-height:44px;align-items:center}
+main{flex:1;padding:28px clamp(16px,3vw,40px) 48px;display:flex;flex-direction:column;gap:20px}
+.head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.head .right{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.pills{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{min-height:44px;padding:0 16px;border-radius:99px;border:2px solid var(--line);background:#fff;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.pill[aria-pressed=true],.pill[aria-selected=true]{border-color:var(--ink);background:var(--ink);color:#fff;font-weight:700}
+.pill.range[aria-pressed=true]{background:#e6f6f3;color:var(--ink);border-color:var(--teal)}
+.pill[disabled]{border-style:dashed;background:transparent;color:var(--muted);cursor:default}
+.dot{width:10px;height:10px;border-radius:99px;flex:none}
+.sep{width:2px;height:28px;background:var(--line);margin:0 4px}
+.card{background:#fff;border:2px solid var(--soft);border-radius:20px;padding:18px 20px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(var(--min,200px),1fr))}
+.kpi{border-radius:18px;padding:14px 16px}
+.kpi .l{font-size:14px;color:var(--muted);font-weight:600}
+.kpi b{display:block;font:800 36px/1.1 "Baloo 2",system-ui}
+.kpi .t{font-size:13px;font-weight:700;color:var(--muted)}.kpi .t.up{color:var(--tealink)}.kpi .t.down{color:var(--warn)}
+.chart{height:220px;display:flex;align-items:flex-end;gap:3px;border-bottom:2px solid var(--line);margin-top:12px}
+.chart div{flex:1 1 0;display:flex;flex-direction:column-reverse;height:100%;justify-content:flex-start;gap:1px}
+.chart i{display:block;border-radius:3px 3px 0 0;min-height:0}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:6px}
+.legend{display:flex;gap:12px;font-size:13px;color:var(--muted);margin-left:auto}
+.legend span{display:flex;align-items:center;gap:6px}
+.attn{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--soft)}
+.attn:last-of-type{border-bottom:0}
+.attn .dot{margin-top:7px;background:#e8590c}.attn .dot.grey{background:#868e96}
+.attn div{flex:1}.attn p{margin:0;font-size:14px;color:var(--muted)}
+.attn a{flex:none;font-weight:700;font-size:14px;min-height:44px;display:flex;align-items:center}
+.ok{display:flex;gap:8px;align-items:center;background:#e6f6f3;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
+.ok.bad{background:#fff4e6}
 .bars{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.bars li{display:grid;grid-template-columns:minmax(0,1fr) 2.5em;gap:10px;align-items:center;font-size:15px}
-.bars i{display:block;height:8px;border-radius:99px;background:#e9ecef;margin-top:4px;overflow:hidden}.bars i::after{content:"";display:block;height:100%;width:var(--w);background:var(--c)}
+.bars li{display:grid;grid-template-columns:minmax(0,1fr) 2.5em;gap:10px;align-items:center;font-size:14px}
+.bars i{display:block;height:8px;border-radius:99px;background:#e9ecef;margin-top:4px;overflow:hidden}.bars i::after{content:"";display:block;height:100%;width:var(--w);background:var(--teal)}
 .bars b{text-align:right}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
-.note{color:var(--muted);font-size:14px;margin:16px 0 0}
-.msg{background:#fff;border-radius:18px;border:2px dashed var(--line);padding:20px;margin-top:24px}
+.subj{border-top:8px solid var(--c)}
+.nums{display:flex;gap:20px;margin:10px 0}.nums b{font:800 26px/1 "Baloo 2",system-ui}.nums div div{font-size:13px;color:var(--muted)}
+.more{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
+.note{color:var(--muted);font-size:14px;margin:0}
+.msg{background:#fff;border-radius:18px;border:2px dashed var(--line);padding:20px}
+.setup{background:#fff9db;border:2px solid #ffe066;border-radius:16px;padding:14px 16px;font-size:14px}
+.setup b{display:block}
+/* Levels and lessons */
+.search{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid var(--line);border-radius:12px;padding:0 12px;min-height:44px;min-width:min(100%,280px)}
+.search input{font:inherit;border:0;outline:0;flex:1;background:transparent;color:var(--ink);min-height:40px}
+.search:focus-within{border-color:var(--teal)}
+.levels{display:flex;gap:6px;overflow-x:auto;padding:10px;background:#fff;border:2px solid var(--soft);border-radius:18px}
+.levels button{flex:1 0 auto;min-width:52px;min-height:52px;padding:4px 8px;border-radius:12px;border:2px solid var(--line);background:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.2}
+.levels button b{font-size:14px}.levels button span{font-size:12px;color:var(--muted)}
+.levels button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}.levels button[aria-pressed=true] span{color:#fff}
+.split{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.split>.list{flex:999 1 520px;display:flex;flex-direction:column;gap:16px}
+.split>aside{flex:1 1 270px;position:sticky;top:16px;border-color:var(--c)}
+.tbl{overflow-x:auto;margin:0 -8px}
+table{width:100%;min-width:520px;border-collapse:separate;border-spacing:0;font-size:14px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--soft);text-align:right;vertical-align:middle}
+thead th{color:var(--muted);font-size:13px;border-bottom:2px solid var(--line)}
+th:first-child,td.l{text-align:left}
+tbody tr:last-child th,tbody tr:last-child td{border-bottom:0}
+tbody th button{all:unset;cursor:pointer;display:block;font-weight:700;border-radius:6px}
+tbody th button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+tbody th small{display:block;font-size:12px;color:var(--muted);font-weight:500}
+tbody tr.sel>*{background:#eef2ff}
+tbody tr:hover>*{background:#f8f9fa}tbody tr.sel:hover>*{background:#eef2ff}
+.tag{background:#f1f3f5;border-radius:99px;padding:2px 10px;font-size:13px;white-space:nowrap}
+.stuck{color:var(--warn);font-weight:700}.stuck small{display:block;font-size:12px}
+.stat3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;margin:12px 0}
+.stat3 div{background:#f8f9fa;border-radius:12px;padding:8px}.stat3 b{font:800 24px/1 "Baloo 2",system-ui;display:block}.stat3 span{font-size:12px;color:var(--muted)}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;font-weight:700;text-decoration:none;border:2px solid var(--line);color:var(--ink);background:#fff;padding:0 14px;margin-top:12px}
+.btn.pri{background:var(--c);border-color:var(--c);color:#fff}
+@media (max-width:760px){
+  .app{flex-direction:column}
+  .side{width:auto;border-right:0;border-bottom:2px solid var(--soft);padding:14px 12px 8px;flex-direction:row;flex-wrap:wrap;align-items:center}
+  .brand{padding:0 8px;font-size:24px}
+  .nav{display:flex;gap:4px;overflow-x:auto;width:100%;order:3}
+  .nav a{flex:none}
+  .side .foot{display:none}
+  .split>aside{position:static}
+  .split>aside.has{order:-1}
+  .sep{display:none}
+  table{min-width:0}
+  th:nth-child(2),td:nth-child(2){display:none}
+  th,td{padding:9px 8px}
+  .kpi b{font-size:30px}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header><h1><span>Up</span>lore admin</h1><a class="btn" href="../">← Uplore</a></header>
+<div class="app">
+  <nav class="side" aria-label="Admin sections">
+    <a class="brand" href="#overview"><span>Up</span>lore admin</a>
+    <div class="nav" id="nav"></div>
+    <div class="foot">Totals only. No names or emails are shown.<br><a href="../">← Back to Uplore</a></div>
+  </nav>
   <main id="main"><p class="msg">Checking your account…</p></main>
 </div>
+<script src="data.js"></script>
 <script>
 (function () {
   'use strict';
-  var SB = 'https://kafkrkcuogvurfhigksk.supabase.co', SBKEY = 'sb_publishable_OYg8qCsdnHd0Dx_3JXcpBw_ZqBApST6', SKEY = 'pipmaths.session';
+  var D = window.UploreData;
   var $ = function (id) { return document.getElementById(id); };
-  function read(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  var session = read(SKEY);
 
-  // Each subject keeps its own tables (schema); add a line here when a subject gets an admin overview.
+  // Subjects: add a line when a new subject gets its own database tables and lessons.
   var SUBJECTS = [
-    { id: 'maths', name: 'Maths', c: 'var(--maths)', schema: 'Math_schema', skills: '../maths/content/skills.json', lessons: '../maths/#admin' },
-    { id: 'english', name: 'English', c: 'var(--english)', schema: 'English_schema', skills: '../english/content/skills.json', lessons: '../english/' },
-    { id: 'computers', name: 'Computers', c: 'var(--computers)' },
-    { id: 'french', name: 'French', c: 'var(--french)' }
+    { id: 'maths', name: 'Maths', c: 'var(--maths)', open: '../maths/#admin', openText: 'Every Maths lesson in every mode' },
+    { id: 'english', name: 'English', c: 'var(--english)', open: '../english/', openText: 'Open English' },
+    { id: 'computers', name: 'Computers', c: 'var(--computers)', soon: true },
+    { id: 'french', name: 'French', c: 'var(--french)', soon: true }
   ];
-  var REGION = { india: 'India', us: 'USA', canada: 'Canada', uk: 'UK' }, MODE = { little: 'Little Learners', explore: 'Explorers', achieve: 'Achievers', adult: 'Adults' };
+  var LIVE = SUBJECTS.filter(function (s) { return !s.soon; });
+  var subj = function (id) { return SUBJECTS.filter(function (s) { return s.id === id; })[0]; };
+  var REGION = { india: 'India', us: 'USA', canada: 'Canada', uk: 'UK' };
+  var MODE = { little: 'Little Learners', explore: 'Explorers', achieve: 'Achievers', adult: 'Adults' };
+  var MODES = ['little', 'explore', 'achieve', 'adult'];
+  // A lesson counts as "learners stuck" when enough learners have tried it and few answers are right first time.
+  var STUCK = { learners: 3, tries: 30, below: 0.7 };
+  var TZ = (function () { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { return 'UTC'; } })();
 
-  async function renew() {
-    var stored = read(SKEY);
-    if (stored && stored.refresh_token !== session.refresh_token) { session = stored; return; }
-    var r = await fetch(SB + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: SBKEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: session.refresh_token }) });
-    var d = await r.json().catch(function () { return null; });
-    if (!r.ok || !d || !d.access_token) throw new Error('signin');
-    session = { access_token: d.access_token, refresh_token: d.refresh_token, expires_at: +d.expires_at || Math.floor(Date.now() / 1000) + (+d.expires_in || 3600), user: session.user };
-    try { localStorage.setItem(SKEY, JSON.stringify(session)); } catch (e) {}
-  }
-  async function rpc(schema, fn, again) {
-    var r;
-    try { r = await fetch(SB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: SBKEY, Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json', 'Accept-Profile': schema, 'Content-Profile': schema }, body: '{}' }); }
-    catch (e) { throw new Error('No internet connection. Please try again.'); }
-    if (r.status === 401 && !again) { await renew(); return rpc(schema, fn, true); }
-    var d = await r.json().catch(function () { return null; });
-    if (!r.ok) throw new Error((d && (d.message || d.msg)) || 'Something went wrong (' + r.status + ').');
-    return d;
-  }
-  function stop(html) { $('main').innerHTML = '<p class="msg">' + html + '</p>'; }
+  var ICON = {
+    overview: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>',
+    lessons: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16M4 12h16M4 19h10"/></svg>',
+    system: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>',
+    tick: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1f7a6e" stroke-width="2.5"><path d="M5 12l5 5 9-10"/></svg>',
+    warn: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c2410c" stroke-width="2"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>',
+    search: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5d6b78" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>'
+  };
 
-  var current = 'maths';
-  function tabs() {
-    return '<div class="tabs" role="tablist">' + SUBJECTS.map(function (s) {
-      return '<button role="tab" style="--c:' + s.c + '" data-s="' + s.id + '" aria-selected="' + (s.id === current) + '"' + (s.schema ? '' : ' disabled') + '>' + s.name + (s.schema ? '' : ' · soon') + '</button>';
-    }).join('') + '</div>';
+  // ---------- State ----------
+  var S = { view: 'overview', subject: 'all', days: 7, data: null, loadedAt: null, wake: undefined, lessons: {},
+            lsub: 'english', mode: '', level: '', only: '', q: '', sel: '' };
+
+  function readHash() {
+    var h = decodeURIComponent(location.hash.replace(/^#/, '')).split('/');
+    S.view = h[0] === 'lessons' || h[0] === 'system' ? h[0] : 'overview';
+    if (S.view !== 'lessons') return;
+    if (h[1] && subj(h[1]) && !subj(h[1]).soon && h[1] !== S.lsub) { S.lsub = h[1]; S.level = ''; }
+    S.only = h[2] === 'stuck' || h[2] === 'unopened' ? h[2] : '';
+    S.sel = S.only ? '' : (h[2] || '');
+  }
+  function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
+
+  // ---------- Numbers ----------
+  var lessonsOf = function (id) { return S.lessons[id] || []; };
+  function pctRight(r) { return r && r.tries ? r.right / r.tries : null; }
+  function isStuck(r) { return !!(r && r.started >= STUCK.learners && r.tries >= STUCK.tries && r.right / r.tries < STUCK.below); }
+  function levelName(l) { return l === 'AD' ? 'Adults' : /^G\d+$/.test(l) ? 'Grade ' + l.slice(1) : l; }
+  function levelShort(l) { return l === 'AD' ? 'Adults' : l; }
+  function period() { return S.days === 7 ? 'this week' : 'in ' + S.days + ' days'; }
+  function fmtTime(ms) { var m = Math.round(ms / 60000); return m < 60 ? m + ' min' : (m / 60 < 10 ? (Math.round(m / 6) / 10) : Math.round(m / 60)) + ' h'; }
+  function when(iso) {
+    var d = new Date(iso); if (isNaN(d)) return '';
+    var t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), today = new Date().toDateString(), y = new Date(Date.now() - 864e5).toDateString();
+    return (d.toDateString() === today ? 'today' : d.toDateString() === y ? 'yesterday' : d.toLocaleDateString([], { day: 'numeric', month: 'short' })) + ' at ' + t;
+  }
+  function trend(now, before, unit) {
+    if (before == null || now == null) return { text: '', cls: '' };
+    var d = now - before;
+    if (d === 0) return { text: 'Same as the ' + (S.days === 7 ? 'week' : S.days + ' days') + ' before', cls: '' };
+    return { text: (d > 0 ? '+' : '−') + (unit ? fmtTime(Math.abs(d)) : Math.abs(d)) + ' on the ' + (S.days === 7 ? 'week' : S.days + ' days') + ' before', cls: d > 0 ? 'up' : 'down' };
+  }
+
+  // Things worth a look: lessons where learners are stuck, lessons nobody has opened, a failed database check.
+  function attention(subjectId) {
+    var items = [], data = S.data;
+    if (!data) return items;
+    var ids = subjectId === 'all' ? LIVE.map(function (s) { return s.id; }) : [subjectId];
+    ids.forEach(function (id) {
+      var sd = data[id]; if (!sd || !data.full) return;
+      var list = lessonsOf(id), byId = {}; list.forEach(function (l) { byId[l.id] = l; });
+      Object.keys(sd.lessons || {}).filter(function (k) { return isStuck(sd.lessons[k]) && byId[k]; })
+        .sort(function (a, b) { return pctRight(sd.lessons[a]) - pctRight(sd.lessons[b]); }).slice(0, 3).forEach(function (k) {
+          var r = sd.lessons[k], l = byId[k];
+          items.push({ title: 'Learners are stuck on "' + l.title + '"', text: subj(id).name + ', ' + levelName(l.level) + '. Only ' + Math.round(pctRight(r) * 100) + '% right first try, across ' + r.started + ' learners.', href: '#lessons/' + id + '/' + k, link: 'Look' });
+        });
+      if (list.length) {
+        var un = list.filter(function (l) { return !(sd.lessons || {})[l.id]; });
+        if (un.length) {
+          var lv = {}; un.forEach(function (l) { lv[l.level] = (lv[l.level] || 0) + 1; });
+          var top = Object.keys(lv).sort(function (a, b) { return lv[b] - lv[a]; }).slice(0, 3).map(levelName);
+          items.push({ grey: true, title: un.length + ' ' + subj(id).name + ' lesson' + (un.length === 1 ? '' : 's') + ' nobody has opened yet', text: 'Most in ' + top.join(', ') + '.', href: '#lessons/' + id + '/unopened', link: 'See them' });
+        }
+      }
+    });
+    if (S.wake && !S.wake.ok && !S.wake.running) items.unshift({ title: 'The daily database check failed', text: 'Last run ' + when(S.wake.at) + '. The database may be paused: restore it at supabase.com/dashboard.', href: S.wake.url, link: 'Details', ext: true });
+    return items.filter(function (x) { return !x.grey; }).concat(items.filter(function (x) { return x.grey; }));
+  }
+  var urgent = function () { return attention('all').filter(function (x) { return !x.grey; }).length; };
+
+  // ---------- Pieces ----------
+  function nav() {
+    var n = urgent();
+    $('nav').innerHTML = [['overview', 'Overview', ICON.overview, n], ['lessons', 'Levels and lessons', ICON.lessons], ['system', 'Database and devices', ICON.system]].map(function (x) {
+      return '<a href="#' + x[0] + '"' + (S.view === x[0] ? ' aria-current="page"' : '') + '>' + x[2] + x[1] + (x[3] ? '<span class="count" aria-label="' + x[3] + ' need attention">' + x[3] + '</span>' : '') + '</a>';
+    }).join('');
   }
   function bars(obj, names) {
     var keys = Object.keys(obj || {}).sort(function (a, b) { return obj[b] - obj[a]; }), max = Math.max.apply(null, keys.map(function (k) { return obj[k]; }).concat([1]));
     if (!keys.length) return '<p class="note">None yet.</p>';
     return '<ul class="bars">' + keys.map(function (k) { return '<li><span>' + esc(names[k] || (k === 'unknown' ? 'Not set' : k)) + '<i style="--w:' + Math.round(obj[k] / max * 100) + '%"></i></span><b>' + esc(obj[k]) + '</b></li>'; }).join('') + '</ul>';
   }
-  async function show() {
-    var s = SUBJECTS.filter(function (x) { return x.id === current; })[0];
-    $('main').innerHTML = tabs() + '<section class="panel" style="--c:' + s.c + '"><h2>' + s.name + '</h2><p class="note">Loading…</p></section>';
-    wire();
+  function chart(subjectId) {
+    var ids = subjectId === 'all' ? LIVE.map(function (s) { return s.id; }) : [subjectId], days = [], max = 1;
+    for (var i = 29; i >= 0; i--) {
+      var d = new Date(Date.now() - i * 864e5), key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      var parts = ids.map(function (id) { var sd = S.data[id]; return (sd && sd.daily && sd.daily[key]) || 0; });
+      max = Math.max(max, parts.reduce(function (a, b) { return a + b; }, 0));
+      days.push({ d: d, parts: parts });
+    }
+    var fmt = function (d) { return d.toLocaleDateString([], { day: 'numeric', month: 'short' }); };
+    var total = days.reduce(function (a, x) { return a + x.parts.reduce(function (p, q) { return p + q; }, 0); }, 0);
+    return '<div class="chart" role="img" aria-label="Learners practising each day for the last 30 days. Busiest day: ' + max + ' learners.">' + days.map(function (x) {
+      var tip = fmt(x.d) + ': ' + ids.map(function (id, j) { return x.parts[j] + ' ' + subj(id).name; }).join(', ');
+      return '<div title="' + esc(tip) + '">' + x.parts.map(function (v, j) { return '<i style="height:' + (v / max * 100) + '%;background:' + subj(ids[j]).c + '"></i>'; }).join('') + '</div>';
+    }).join('') + '</div><div class="axis"><span>' + fmt(days[0].d) + '</span><span>' + fmt(days[15].d) + '</span><span>Today</span></div>' +
+      (total ? '' : '<p class="note" style="margin-top:8px">Nobody has practised in the last 30 days yet.</p>');
+  }
+  function health() {
+    var w = S.wake, line = '<div class="ok">' + ICON.tick + '<span><b>Database answered</b> ' + esc(when(S.loadedAt)) + '.' +
+      (w && w.ok ? ' Daily wake-up check passed ' + esc(when(w.at)) + '.' : '') + '</span></div>';
+    if (w && !w.ok && !w.running) line = '<div class="ok bad">' + ICON.warn + '<span><b>Database answered</b> ' + esc(when(S.loadedAt)) + ', but the daily wake-up check failed ' + esc(when(w.at)) + '.</span></div>';
+    return line;
+  }
+  function setupNote() {
+    return S.data && !S.data.full ? '<div class="setup"><b>Some numbers are not switched on yet.</b>Daily activity, lessons mastered, practice time and "right first try" need one step in Supabase: SQL Editor, paste <a href="https://github.com/getuplore/getuplore.github.io/blob/main/supabase/admin-dashboard.sql">supabase/admin-dashboard.sql</a>, Run.</div>' : '';
+  }
+
+  // ---------- Overview ----------
+  function overview() {
+    var sd = S.data[S.subject];
+    if (!sd) return head('Overview') + tabs() + '<p class="msg">' + esc(subj(S.subject).name) + ' has no numbers yet. Run its Supabase setup first.</p>';
+    var na = function (v) { return v == null ? '—' : v; };
+    var act = trend(sd.active, sd.activePrev), mas = trend(sd.mastered, sd.masteredPrev), tim = trend(sd.practiceMs, sd.practiceMsPrev, true);
+    var kpis = [
+      ['Families', sd.families, sd.newFamilies == null ? '' : '+' + sd.newFamilies + ' new ' + period(), sd.newFamilies ? 'up' : ''],
+      ['Learners', sd.learners, sd.learners && sd.active != null ? Math.round(sd.active / sd.learners * 100) + '% practised ' + period() : '', ''],
+      ['Active ' + period(), na(sd.active), act.text, act.cls],
+      ['Lessons mastered', na(sd.mastered), mas.text, mas.cls],
+      ['Practice time', sd.practiceMs == null ? '—' : fmtTime(sd.practiceMs), sd.practiceMs && sd.active ? fmtTime(sd.practiceMs / sd.active) + ' per active learner' : tim.text, '']
+    ];
+    var items = attention(S.subject), urgentN = items.filter(function (x) { return !x.grey; }).length;
+    var cards = S.subject === 'all' ? LIVE.map(function (s) {
+      var d = S.data[s.id]; if (!d) return '';
+      var top = Object.keys(d.lessons || {}).sort(function (a, b) { return d.lessons[b].started - d.lessons[a].started; })[0], title = top;
+      lessonsOf(s.id).forEach(function (l) { if (l.id === top) title = l.title; });
+      return '<section class="card subj" style="--c:' + s.c + '"><h2>' + esc(s.name) + '</h2><div class="nums"><div><b>' + esc(d.learners) + '</b><div>learners</div></div><div><b>' + esc(na(d.active)) + '</b><div>active ' + period() + '</div></div></div>' +
+        (top ? '<p class="note">Most practised: <b style="color:var(--ink)">' + esc(title) + '</b></p>' : '') + '<a class="more" href="#lessons/' + s.id + '">' + esc(s.name) + ' lessons →</a></section>';
+    }).join('') : '';
+    return head('Overview') + setupNote() + tabs() +
+      '<section class="grid" aria-label="Key numbers" style="--min:170px">' + kpis.map(function (k) {
+        return '<div class="card kpi"><div class="l">' + esc(k[0]) + '</div><b>' + esc(k[1]) + '</b><div class="t ' + k[3] + '">' + esc(k[2]) + '</div></div>';
+      }).join('') + '</section>' +
+      '<div class="grid" style="--min:340px">' +
+        '<section class="card"><div class="head"><h2>Learners practising each day</h2><span class="note">last 30 days</span>' +
+          (S.subject === 'all' ? '<span class="legend">' + LIVE.map(function (s) { return '<span><span class="dot" style="background:' + s.c + ';border-radius:3px"></span>' + s.name + '</span>'; }).join('') + '</span>' : '') + '</div>' +
+          (S.data.full ? chart(S.subject) : '<p class="note" style="margin-top:12px">Shows here once the database step above is done.</p>') + '</section>' +
+        '<section class="card" style="display:flex;flex-direction:column"><div class="head"><h2>Needs attention</h2>' + (urgentN ? '<span class="count" style="margin:0">' + urgentN + '</span>' : '') + '</div>' +
+          (items.length ? items.map(function (x) {
+            return '<div class="attn"><span class="dot' + (x.grey ? ' grey' : '') + '" aria-hidden="true"></span><div><b>' + esc(x.title) + '</b><p>' + esc(x.text) + '</p></div><a href="' + esc(x.href) + '"' + (x.ext ? ' target="_blank" rel="noopener"' : '') + '>' + esc(x.link) + '</a></div>';
+          }).join('') : '<p class="note" style="padding:10px 0">Nothing needs a look right now.</p>') +
+          '<div style="margin-top:auto">' + health() + '</div></section>' +
+      '</div>' +
+      '<div class="grid" style="--min:200px">' + cards +
+        '<section class="card"><h2 style="margin-bottom:10px">Age groups</h2>' + bars(sd.byMode, MODE) + '</section>' +
+        '<section class="card"><h2 style="margin-bottom:10px">Countries</h2>' + bars(sd.byCountry, REGION) + '<p class="note" style="margin-top:8px">Families</p></section>' +
+      '</div>';
+  }
+  function head(title) {
+    return '<header class="head"><h1>' + esc(title) + '</h1>' + (S.view === 'overview' ? '<div class="right" role="group" aria-label="Time range">' + [7, 30, 90].map(function (d) {
+      return '<button class="pill range" data-days="' + d + '" aria-pressed="' + (S.days === d) + '">' + d + ' days</button>';
+    }).join('') + '</div>' : '') + '</header>';
+  }
+  function tabs() {
+    return '<div class="pills" role="group" aria-label="Subject"><button class="pill" data-subject="all" aria-pressed="' + (S.subject === 'all') + '">All subjects</button>' + SUBJECTS.map(function (s) {
+      return '<button class="pill" data-subject="' + s.id + '" aria-pressed="' + (S.subject === s.id) + '"' + (s.soon ? ' disabled' : '') + '>' + (s.soon ? '' : '<span class="dot" style="background:' + s.c + '"></span>') + s.name + (s.soon ? ' · soon' : '') + '</button>';
+    }).join('') + '</div>';
+  }
+
+  // ---------- Levels and lessons ----------
+  function lessonsView() {
+    var s = subj(S.lsub), all = lessonsOf(S.lsub), sd = S.data && S.data[S.lsub], rec = (sd && sd.lessons) || {}, full = S.data && S.data.full;
+    if (!all.length) return '<header class="head"><h1>Levels and lessons</h1></header><p class="msg">Loading the ' + esc(s.name) + ' lessons…</p>';
+    // Each lesson's own age group is the first one it is shown to (older groups can still open it).
+    var byMode = function (l) { return !S.mode || l.modes[0] === S.mode; };
+    var only = function (l) { return S.only === 'stuck' ? isStuck(rec[l.id]) : S.only === 'unopened' ? !rec[l.id] : true; };
+    var q = S.q.trim().toLowerCase(), match = function (l) { return !q || (l.title + ' ' + l.id + ' ' + l.strand).toLowerCase().indexOf(q) >= 0; };
+    var pool = all.filter(byMode).filter(only).filter(match), levels = [];
+    all.filter(byMode).forEach(function (l) { if (levels.indexOf(l.level) < 0) levels.push(l.level); });
+    var showAll = q || S.only, selL = all.filter(function (l) { return l.id === S.sel; })[0];
+    if (!showAll && selL && !S.level) S.level = selL.level;
+    if (!showAll && levels.indexOf(S.level) < 0) S.level = levels[0] || '';
+    var shown = showAll ? pool : pool.filter(function (l) { return l.level === S.level; });
+    var groups = []; shown.forEach(function (l) { var g = groups[groups.length - 1]; if (!g || g.level !== l.level) groups.push(g = { level: l.level, list: [] }); g.list.push(l); });
+
+    var out = '<header class="head"><h1>Levels and lessons</h1><label class="search" style="margin-left:auto">' + ICON.search + '<span class="vh">Search lessons</span><input id="q" type="search" value="' + esc(S.q) + '" placeholder="Search all ' + all.length + ' ' + esc(s.name) + ' lessons"></label></header>' + setupNote();
+    out += '<div class="pills"><div class="pills" role="group" aria-label="Subject">' + LIVE.map(function (x) {
+      return '<button class="pill" data-lsub="' + x.id + '" aria-pressed="' + (x.id === S.lsub) + '">' + x.name + (lessonsOf(x.id).length ? ' · ' + lessonsOf(x.id).length : '') + '</button>';
+    }).join('') + '</div><span class="sep" aria-hidden="true"></span><div class="pills" role="group" aria-label="Age group"><button class="pill" data-mode="" aria-pressed="' + !S.mode + '">All ages</button>' + MODES.map(function (m) {
+      var n = all.filter(function (l) { return l.modes[0] === m; }).length;
+      return n ? '<button class="pill" data-mode="' + m + '" aria-pressed="' + (S.mode === m) + '">' + MODE[m] + ' · ' + n + '</button>' : '';
+    }).join('') + '</div></div>';
+    out += '<div class="pills" role="group" aria-label="Show"><button class="pill" data-only="" aria-pressed="' + !S.only + '">By level</button>' +
+      (full ? '<button class="pill" data-only="stuck" aria-pressed="' + (S.only === 'stuck') + '">Learners stuck · ' + all.filter(byMode).filter(function (l) { return isStuck(rec[l.id]); }).length + '</button>' : '') +
+      (sd ? '<button class="pill" data-only="unopened" aria-pressed="' + (S.only === 'unopened') + '">Not opened yet · ' + all.filter(byMode).filter(function (l) { return !rec[l.id]; }).length + '</button>' : '') + '</div>';
+    if (!showAll) out += '<section class="levels" aria-label="Levels" style="--c:' + s.c + '">' + levels.map(function (lv) {
+      var n = all.filter(byMode).filter(function (l) { return l.level === lv; }).length;
+      return '<button data-level="' + esc(lv) + '" aria-pressed="' + (lv === S.level) + '" aria-label="' + esc(levelName(lv)) + ', ' + n + ' lessons"><b>' + esc(levelShort(lv)) + '</b><span>' + n + '</span></button>';
+    }).join('') + '</section>';
+
+    out += '<div class="split" style="--c:' + s.c + '"><div class="list">' + (groups.length ? groups.map(function (g) {
+      return '<section class="card" style="padding:16px 8px 6px"><div class="head" style="padding:0 12px 8px"><h2>' + esc(levelName(g.level)) + '</h2><span class="note">' + g.list.length + ' lesson' + (g.list.length === 1 ? '' : 's') + '</span></div><div class="tbl"><table>' +
+        '<thead><tr><th scope="col" style="width:46%">Lesson</th><th scope="col" class="l" style="width:18%">Strand</th><th scope="col" style="width:12%">Started</th><th scope="col" style="width:12%">Mastered</th><th scope="col" style="width:12%">Right first try</th></tr></thead><tbody>' +
+        g.list.map(function (l) {
+          var r = rec[l.id], p = pctRight(r), st = isStuck(r);
+          return '<tr' + (l.id === S.sel ? ' class="sel"' : '') + '><th scope="row"><button data-sel="' + esc(l.id) + '" aria-pressed="' + (l.id === S.sel) + '">' + esc(l.title) + '<small>' + esc(l.id) + '</small></button></th>' +
+            '<td class="l"><span class="tag">' + esc(l.strand || '—') + '</span></td><td>' + (r ? esc(r.started) : '0') + '</td><td>' + (r && r.mastered != null ? esc(r.mastered) : full ? '0' : '—') + '</td>' +
+            '<td>' + (p == null ? '—' : st ? '<span class="stuck">' + Math.round(p * 100) + '%<small>Learners stuck</small></span>' : Math.round(p * 100) + '%') + '</td></tr>';
+        }).join('') + '</tbody></table></div></section>';
+    }).join('') : '<p class="msg">No lessons match.</p>') + '</div>';
+
+    out += '<aside class="card' + (selL ? ' has' : '') + '" aria-label="Selected lesson">' + (selL ? (function () {
+      var r = rec[selL.id], p = pctRight(r);
+      return '<div class="note">' + esc(s.name + ' · ' + levelName(selL.level) + (selL.strand ? ' · ' + selL.strand : '')) + '</div><h2 style="margin-top:4px">' + esc(selL.title) + '</h2>' +
+        '<div class="stat3"><div><b>' + (r ? esc(r.started) : 0) + '</b><span>started</span></div><div><b>' + (r && r.mastered != null ? esc(r.mastered) : full ? 0 : '—') + '</b><span>mastered</span></div><div><b>' + (p == null ? '—' : Math.round(p * 100) + '%') + '</b><span>first try</span></div></div>' +
+        (r && r.tries ? '<p class="note">' + esc(r.right) + ' of the last ' + esc(r.tries) + ' first-try answers were right.</p>' : '') +
+        '<h3 style="margin-top:12px">Shown to</h3><div class="tags">' + selL.modes.map(function (m) { return '<span class="tag" style="background:#edf2ff">' + esc(MODE[m] || m) + '</span>'; }).join('') + '</div>' +
+        '<h3 style="margin-top:12px">Lesson id</h3><div><code>' + esc(selL.id) + '</code></div>' +
+        '<a class="btn pri" href="' + esc(s.open) + '">' + esc(s.openText) + ' →</a>';
+    })() : '<h2>Pick a lesson</h2><p class="note" style="margin-top:6px">Choose any lesson in the list to see how learners are doing with it.</p><a class="btn" href="' + esc(s.open) + '">' + esc(s.openText) + ' →</a>') + '</aside></div>';
+    return out;
+  }
+
+  // ---------- Database and devices ----------
+  function systemView() {
+    var w = S.wake;
+    return '<header class="head"><h1>Database and devices</h1></header>' + setupNote() +
+      '<div class="grid" style="--min:300px"><section class="card"><h2>Database</h2>' + health() +
+        '<p class="note" style="margin-top:12px">A free Supabase project pauses after about a week with nothing happening. A check runs every day to keep it awake' +
+        (w ? ': <a href="' + esc(w.url) + '" target="_blank" rel="noopener">latest check</a>.' : '.') + '</p>' +
+        '<p class="note" style="margin-top:8px">If nobody can sign in, open <a href="https://supabase.com/dashboard" target="_blank" rel="noopener">supabase.com/dashboard</a> and restore the project.</p></section>' +
+      '<section class="card"><h2>Devices</h2><p class="note" style="margin-top:8px">The device check shows whether a tablet or phone can run the lessons, and what it is missing if not.</p><a class="btn" href="../maths/diag.html">Open device check →</a></section></div>';
+  }
+
+  // ---------- Render and wire ----------
+  function render() {
+    readHash(); nav();
+    var html = S.view === 'lessons' ? lessonsView() : S.view === 'system' ? systemView() : overview();
+    var focusQ = document.activeElement && document.activeElement.id === 'q', pos = focusQ ? document.activeElement.selectionStart : 0;
+    $('main').innerHTML = html;
+    if (focusQ && $('q')) { $('q').focus(); try { $('q').setSelectionRange(pos, pos); } catch (e) {} }
+  }
+  $('main').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.hasAttribute('data-days')) { S.days = +b.getAttribute('data-days'); load(); }
+    else if (b.hasAttribute('data-subject')) { S.subject = b.getAttribute('data-subject'); render(); }
+    else if (b.hasAttribute('data-lsub')) { go('#lessons/' + b.getAttribute('data-lsub')); }
+    else if (b.hasAttribute('data-mode')) { S.mode = b.getAttribute('data-mode'); render(); }
+    else if (b.hasAttribute('data-only')) { go('#lessons/' + S.lsub + (b.getAttribute('data-only') ? '/' + b.getAttribute('data-only') : '')); }
+    else if (b.hasAttribute('data-level')) { S.level = b.getAttribute('data-level'); go('#lessons/' + S.lsub); }
+    else if (b.hasAttribute('data-sel')) { go('#lessons/' + S.lsub + '/' + b.getAttribute('data-sel')); }
+  });
+  $('main').addEventListener('input', function (e) { if (e.target.id === 'q') { S.q = e.target.value; render(); } });
+  window.addEventListener('hashchange', function () {
+    var before = S.sel; readHash();
+    // Opening a lesson from a link elsewhere (for example "Needs attention"): show its level.
+    if (S.view === 'lessons' && S.sel && S.sel !== before) { var l = lessonsOf(S.lsub).filter(function (x) { return x.id === S.sel; })[0]; if (l && l.level !== S.level) { S.level = l.level; S.q = ''; } }
+    render();
+  });
+
+  function stop(html) { $('main').innerHTML = '<p class="msg">' + html + '</p>'; }
+  var loading = 0;
+  async function load() {
+    var mine = ++loading;
+    if (S.data) render();
     try {
-      var o = await rpc(s.schema, 'admin_overview');
-      var titles = {}; try { var sk = await (await fetch(s.skills)).json(); (sk.skills || []).forEach(function (x) { titles[x.id] = typeof x.title === 'object' ? x.title.en : x.title; }); } catch (e) {}
-      var top = {}; (o.topLessons || []).forEach(function (x) { top[x.id] = x.learners; });
-      var names = {}; Object.keys(top).forEach(function (k) { names[k] = titles[k] || k; });
-      $('main').innerHTML = tabs() + '<section class="panel" style="--c:' + s.c + '"><h2>' + s.name + '</h2>' +
-        '<div class="kpis"><div><b>' + esc(o.families) + '</b><span>families</span></div><div><b>' + esc(o.learners) + '</b><span>learners</span></div><div><b>' + esc(o.active7) + '</b><span>active this week</span></div><div><b>' + esc(o.newFamilies30) + '</b><span>new families (30 days)</span></div></div>' +
-        '<div class="cols"><div><h3>Countries</h3>' + bars(o.byCountry, REGION) + '</div><div><h3>Age groups</h3>' + bars(o.byMode, MODE) + '</div><div><h3>Most practised lessons (learners)</h3>' + bars(top, names) + '</div></div>' +
-        '<div class="row"><a class="btn pri" href="' + s.lessons + '">' + (s.id === 'maths' ? 'Every lesson in every mode →' : 'Open ' + s.name + ' →') + '</a><a class="btn" href="../maths/diag.html">Device check</a></div>' +
-        '<p class="note">Totals only: no names or emails.</p></section>';
-      wire();
+      var data = await D.dashboard(S.days, TZ);
+      if (mine !== loading) return;
+      S.data = data; S.loadedAt = new Date().toISOString(); render();
     } catch (e) { stop(esc(e.message === 'signin' ? 'Your sign-in has ended.' : e.message) + ' <a href="../#signin">Sign in</a>'); }
   }
-  function wire() { Array.prototype.forEach.call(document.querySelectorAll('[data-s]'), function (b) { b.onclick = function () { if (b.disabled) return; current = b.getAttribute('data-s'); show(); }; }); }
 
   (async function start() {
-    if (!session || !session.access_token) return stop('Please <a href="../#signin">sign in</a> first.');
+    if (!D.signedIn()) return stop('Please <a href="../#signin">sign in</a> first.');
     var yes = false;
-    try { yes = await rpc('Math_schema', 'is_admin'); } catch (e) { if (e.message === 'signin') return stop('Your sign-in has ended. <a href="../#signin">Sign in</a>'); }
+    try { yes = await D.isAdmin(); } catch (e) { if (e.message === 'signin') return stop('Your sign-in has ended. <a href="../#signin">Sign in</a>'); }
     if (yes !== true) return stop('This page is only for the Uplore owner. <a href="../">Back to Uplore</a>');
-    show();
+    readHash(); nav(); stop('Loading the numbers…');
+    LIVE.forEach(function (s) { D.lessons(s.id).then(function (list) { S.lessons[s.id] = list; if (S.data) render(); }, function () {}); });
+    D.wakeCheck().then(function (w) { S.wake = w; if (S.data) render(); });
+    await load();
   })();
 })();
 </script>
