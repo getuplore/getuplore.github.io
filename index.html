@@ -200,7 +200,7 @@ footer{margin-top:28px;font-size:13px;color:var(--muted);display:flex;gap:14px;f
       try { w.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { w.scrollIntoView(); }
     }; });
     // Account
-    $('acct').innerHTML = email ? 'Family account<br><b>' + esc(email) + '</b><br><button class="hbtn sm" id="gro">Grown-ups</button> <button class="out" id="out">Sign out</button><span class="warn" id="warn" hidden></span>'
+    $('acct').innerHTML = email ? 'Family account<br><b>' + esc(email) + '</b><br><button class="hbtn sm" id="gro">Grown-ups</button> ' + (isAdmin ? '<a class="hbtn sm pri" id="hadm" href="admin/">Admin</a> ' : '') + '<button class="out" id="out">Sign out</button><span class="warn" id="warn" hidden></span>'
       : '';
     if (email) { $('out').onclick = signOut; $('gro').onclick = grownups; }
     $('note').innerHTML = email
@@ -309,6 +309,14 @@ footer{margin-top:28px;font-size:13px;color:var(--muted);display:flex;gap:14px;f
     keepSession(d);
     if (!session.user || !session.user.id) { var u = await call('/auth/v1/user', { token: session.access_token }); keepSession(d, u); }
     await pull();
+    checkAdmin();
+  }
+  // ---------- Admin: its own button in the top bar, only for accounts on the server's admins list ----------
+  var isAdmin = false;
+  async function checkAdmin() {
+    if (!session || !session.access_token) { if (isAdmin) { isAdmin = false; render(); } return; }
+    var yes = false; try { yes = await call('/rest/v1/rpc/is_admin', { method: 'POST', token: session.access_token, body: {} }); } catch (e) {}
+    if ((yes === true) !== isAdmin) { isAdmin = yes === true; render(); }
   }
 
   // Email links come back here with the session in the address (#access_token=...&type=signup|recovery).
@@ -378,8 +386,7 @@ footer{margin-top:28px;font-size:13px;color:var(--muted);display:flex;gap:14px;f
         '<div class="set"><span>Spoken prompts</span><button type="button" class="tog" id="gvoc" aria-label="Spoken prompts" aria-pressed="' + (st.voice !== false) + '"></button></div></div>' +
         '<div class="gsec"><h4>Family account</h4><div>Signed in as <b>' + esc(session && session.user && session.user.email || '') + '</b></div><div class="gst" id="gst">' + esc(syncLine) + '</div>' +
         '<div class="btnrow"><button type="button" class="hbtn sm" id="gsync">Sync now</button><button type="button" class="hbtn sm" id="gout">Sign out</button><a class="hbtn sm" href="maths/privacy.html">Privacy</a><button type="button" class="hbtn sm danger" id="gdel">Delete account</button></div></div>' +
-        '<div class="gsec"><h4>Subjects</h4><div class="btnrow"><a class="hbtn sm" href="maths/#settings">Maths settings: dashboard, weekly report →</a><a class="hbtn sm" href="english/#settings">English settings →</a></div></div>' +
-        '<div class="gsec adm" id="gadm" hidden></div>';
+        '<div class="gsec"><h4>Subjects</h4><div class="btnrow"><a class="hbtn sm" href="maths/#settings">Maths settings: dashboard, weekly report →</a><a class="hbtn sm" href="english/#settings">English settings →</a></div></div>' ;
     }
   };
   function close() { $('sheet').hidden = true; }
@@ -520,14 +527,6 @@ footer{margin-top:28px;font-size:13px;color:var(--muted);display:flex;gap:14px;f
       try { await call('/rest/v1/rpc/delete_my_account', { method: 'POST', token: session.access_token, body: {} }); armed = true; close(); signOut(); open('done', 'The family account and all its saved progress have been deleted.'); }
       catch (e) { b.disabled = false; $('gst').textContent = e.message; }
     };
-    admin();
-  }
-  // ---------- Admin: a button for accounts on the server's admins list; the overview is on admin/ ----------
-  async function admin() {
-    if (!$('gadm') || !session) return;
-    var yes = false; try { yes = await call('/rest/v1/rpc/is_admin', { method: 'POST', token: session.access_token, body: {} }); } catch (e) {}
-    var box = $('gadm'); if (yes !== true || !box) return;
-    box.hidden = false; box.innerHTML = '<div class="btnrow" style="margin:0"><a class="hbtn pri" href="admin/" id="gadmin">Admin</a></div>';
   }
   // Maths sends visitors here to sign in (#signin), or after their sign-in ended (#signin-again).
   // After signing in they go straight back to Maths (if the family has learners already).
@@ -545,7 +544,8 @@ footer{margin-top:28px;font-size:13px;color:var(--muted);display:flex;gap:14px;f
   fromEmailLink();
   render();
   fromMaths();
-  window.addEventListener('storage', function (e) { if (e.key === KEY || e.key === SKEY || e.key === EKEY) { state = read(KEY) || state; session = read(SKEY); render(); } });
+  checkAdmin();
+  window.addEventListener('storage', function (e) { if (e.key === KEY || e.key === SKEY || e.key === EKEY) { state = read(KEY) || state; session = read(SKEY); render(); if (e.key === SKEY) checkAdmin(); } });
 })();
 </script>
 </body>
